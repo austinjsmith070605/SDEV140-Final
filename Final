@@ -1,0 +1,300 @@
+# Austin Smith
+
+import random
+# import random in order to shuffle list of cards
+
+cards = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K","JO"]
+# Cards for the deck
+
+scoring = {"A":1, "2":2, "3":3, "4":4, "5":5, "6":6, "7":7,
+            "8":8, "9":9, "10":10, "J":10, "Q":10, "K":0, "JO":-2}
+# Scoring of cards in a dictionary
+
+def decks(num_decks=1):
+
+    return (cards * 4) * num_decks
+    # Creates the deck by multiplying the cards by 4 for each suit, 
+    # then multiplies them by how many decks there are and then returns them
+
+class Player:
+# makes a class to have players
+
+    def __init__(self, name):
+    # creates a function to find the players name and cards
+
+        self.name = name
+        #creastes an instance of the players name
+
+        self.cards = []
+        # An instance of the cards
+
+        self.revealed = [False] * 6
+        # Shows that none are reavealed yet
+
+    def score(self):
+       # creates a function for the score of a player
+        total = 0
+        # Variable for toal of a players score
+
+        columns = [(0,3), (1,4), (2,5)]
+        # Defines the columns at which we need to
+        #  cancel and add score together from
+        
+        for top, bottom in columns:
+        # For the top number and bottom number in each column
+            
+            top_rank = self.cards[top]
+            # Sets variable to top number
+            
+            bottom_rank = self.cards[bottom]
+            # Sets other variavle to bottom number
+            
+            if top_rank == bottom_rank:
+            # If they equal eachother it skips the rest of the loop and goes to next column adding them,
+            #  making this column 0
+                
+                continue
+            
+            total += scoring[top_rank] + scoring[bottom_rank]
+            # If not equal it adds them together to get scores
+        
+        return total
+        # Returns the total for columns
+    
+    def all_revealed(self):
+
+        return all(self.revealed)
+    
+
+    def reveal_cards(self, reveal_all=False):
+    # creates a function for a players revealed and unrevelaed cards
+
+        display = []
+        # The display of a person's hand
+
+        for i, c in enumerate(self.cards):
+        # Saves the card as I, repeated over all cards in self.cards
+            if self.revealed[i] or reveal_all:
+            # Checkes to see if the card saved as I is revealed or if all cards are reveled
+                display.append(f"[{c}]")
+                # Displays the card if it is revealed
+            else:
+                display.append("[?]")
+                # Otherwise it shows a question mark for unreveled cards
+
+        print (" ".join(display[:3]))
+        # Prints out the first three cards
+
+        print (" ".join(display[3:]))
+        # On a new line, prints out the last three cards
+
+def setup():
+# Creates a function to set the game up
+
+    print("Welcome to the card game Golf for up to 6 players\n")
+    # Print to welcome users
+
+    while True:
+    # While loop that asks for number of players, if not a valid number or if not a vild imput asks for again
+        try:
+            num_players = int(input("Enter number of players (2-6): "))
+            if 2 <= num_players <= 6:
+                break
+            print("Invalid number. Please put a number of 2-6")
+        except ValueError:
+            print("Enter a number between 2 and 6")
+
+    num_decks = 1 if num_players <= 4 else 2
+    # Tells the number of decks to generate based on the number of players playing
+
+    deck = decks(num_decks)
+    # Generates the decks
+
+    random.shuffle(deck)
+    # Shuffles the decks randomly
+
+    players = [Player(input(f"Enter name for player {i+1}: ")) for i in range(num_players)]
+    # Creates an player for each player playing
+
+    for p in players:
+    # For each player
+        p.cards = [deck.pop() for i in range(6)]
+        # Gets their cards from the top of the deck, does this six times per player
+    
+    discard_pile = [deck.pop()]
+    # Gets the first discard from the deck
+
+    print(f"\nFirst discard card: {discard_pile[-1]} \n")
+    # Prints out what the first card in discard is
+
+    print("Each player, please flip over 2 of your cards \n")
+    # Tells each player they need to flip over 2 cards to start
+
+    for p in players:
+    # For each player
+        print(f"\n{p.name}'s cards:")
+        # Prints their name and that these are their cards
+        p.reveal_cards()
+        # Shows them their cards
+        flipped = 0
+        # Variable for next while loop
+        while flipped < 2:
+        # As long as they have less than 2 cards flipped, makes them flip cards
+            try:
+            # Tries to ask player for what position to flip, if not a number between 1-6 or if already flipped, 
+            # asks them again for a number between 1-6, and if not a number asks for a number
+                pos = int(input(f"{p.name}, please flip a card (1-6): ")) - 1
+                # Subtracts one due to list positions
+                if 0 <= pos < 6 and not p.revealed[pos]:
+                    p.revealed[pos] = True
+                    flipped += 1
+                    p.reveal_cards()
+                else:
+                    print("Invalid number or already flipped, please put a non flipped number from 1-6")
+            except ValueError:
+                print("Enter a number from 1-6")
+    
+    print("\nAll players have flipped two cards, let the game begin")
+    # Lets everyone know everone has flipped 2 cards and the game is starting
+
+    return players, deck, discard_pile
+    # Sends out players and their decks, the deck, and the discard pile at this time
+
+def turn(player, deck, discard_pile):
+# The turns for each player
+
+    print(f"\n{player.name}'s turn")
+    # Tells which player that it is their turn
+
+    player.reveal_cards()
+    # Shows them their cards
+
+    print(f"Top of discard pile: {discard_pile[-1]}")
+    # Shows the last card added to the discard pile
+
+    choice = input("Would you like to Draw (D), or Grab from the Discard Pile (P): ")
+    # Promtps the user to either Draw with D or Grab for Discard with P
+
+    while True:
+    # While loop to see if player either draws, grabs from discard, 
+    # and if they do neither keeps goin until they give a correct choice
+        if choice == "P":
+            drawn_card = discard_pile.pop()
+            break
+        elif choice == "D":
+            if not deck:
+                print("Deck is empty, shuffling discard pile.")
+                top = discard_pile.pop
+                random.shuffle(discard_pile)
+                deck.extend(discard_pile)
+                discard_pile[:] = top
+            drawn_card = deck.pop()
+            break
+        else:
+            choice = input("Would you like to Draw (D), or Grab from the Discard Pile (P): ")
+        
+    print(f"You have drawn or grabbed: {drawn_card} from the deck or dicard pile")
+    # Shows what card is they got from the draw or grabbed from discard
+
+    replace = input("Would you like to replace one of your cards (y/n): ")
+    # Promts the user if they want to replace one of their cards
+
+    while True:
+    # While loop to see if the did or did not replace, if they do not submit a correct,
+    #  it asks again until a valid answer is given
+        if replace == "y":
+        # If they said yes, it does a while loop that tries to ask which card to replace,
+        #  if not given a valid answer will keep going until one is given
+            while True:
+                try:
+                    pos = int(input("Which card do you want to replace (1-6): ")) - 1
+                    if 0 <= pos < 6:
+                        discard_pile.append(player.cards[pos])
+                        # Adds the players swapped card to the end of the discard pile
+
+                        player.cards[pos] = drawn_card
+                        # Switches the card in the position chosen to the card that was drawn
+
+                        player.revealed[pos] = True
+                        # Makes sure that the position remains revealed
+
+                        break
+                    else:
+                        print("Invalid position")
+                except ValueError:
+                    print("You did not enter a number. Please enter a number 1-6")
+            break
+        elif replace == "n":
+        # if the player said no to replaceing the card, 
+        # puts the card that was drawn at the top of the discard pile
+            discard_pile.append(drawn_card)
+            break
+        else:
+            print("Please enter either y or n")
+            replace = input("Would you like to replace one of your cards (y/n): ")
+
+    print("\nYour cards now:")
+    # Tells the user their cards after the replace
+
+    player.reveal_cards()
+    # Shows them their cards after replace
+
+def game(players, deck, discard_pile):
+# This is how the game ends, it sees if the players cards are revealed and if they are on the final round,
+# if not on final round sets it to final round and sets player to final player,
+# then when it gets to their round next it ends the game
+
+    game_over = False
+
+    final_round = False
+
+    final_player = None
+
+    while not game_over:
+
+        for player in players:
+
+            turn(player, deck, discard_pile)
+
+            if not final_round and player.all_revealed():
+
+                print(f"\n{player.name} has all their cards revealed")
+
+                print("Everone gets one last turn")
+
+                final_round = True
+
+                final_player = player
+
+                continue
+            elif final_round and player == final_player:
+
+                game_over = True
+
+                break
+    
+    print("\n Everyone final cards are:")
+    # Tells players what their final cards are
+
+    for p in players:
+    # Goes through each player showing them their cards and what score they got
+        print(print(f"\n{p.name}:"))
+        p.reveal_cards(reveal_all=True)
+        print(f"Score: {p.score()}")
+    
+    lowest = min(p.score() for p in players)
+    # Variable to find lowest score among players
+
+    winners = [p.name for p in players if p.score() == lowest]
+    # Decides the winner or winners of the round based off of the lowest score
+
+    if len(winners) == 1:
+    # Says who the winner is if only onw
+        print(f"\n{winners[0]} wins with {lowest} points")
+    else:
+    # Says who the winner is if multiple
+        print(f"\nIt is a tie between {", ".join(winners)} with {lowest} points")
+
+if __name__ == "__main__":
+    players, deck, discard_pile = setup()
+    game(players, deck, discard_pile)
